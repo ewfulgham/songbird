@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Songbird Agent Kit</title>
+<meta name="description" content="Operation Songbird: the players' character sheets, clues and dice.">
+<meta name="theme-color" content="#1f3a5f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Agent Kit">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/sheets.css">
+<link rel="stylesheet" href="css/player.css">
+</head>
+<body class="player">
+<div id="papp"><div class="pjoin"><p>Loading...</p></div></div>
+<div id="hoView" class="hoview" hidden></div>
+<noscript>This page needs JavaScript turned on.</noscript>
+<script src="data/country.js"></script>
+<script src="data/characters.js"></script>
+<script src="js/core.js"></script>
+<script src="js/sheet.js"></script>
+<script src="js/vendor/firebase-app-compat.js"></script>
+<script src="js/vendor/firebase-auth-compat.js"></script>
+<script src="js/vendor/firebase-database-compat.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/firebase.js"></script>
+<script src="js/player.js"></script>
+</body>
+</html>

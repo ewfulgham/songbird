@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Songbird DM</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/sheets.css">
+<style>
+body.locked #app{display:none}
+#gate{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#1f3a5f;padding:16px;z-index:100}
+#gate[hidden]{display:none}
+#gate .gbox{background:#f4ecd8;color:#1d1a14;border-radius:14px;padding:28px 24px;max-width:460px;width:100%;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+#gate h1{margin:0;font-size:1.5rem;letter-spacing:.08em}#gate .gsub{margin:.2em 0 1.2em;opacity:.7}
+#gate .gerr,.gfoot .gerr{color:#a3201b}#gate .gsmall{font-size:.85rem;opacity:.75}#gate .gid code{font-size:.95rem;word-break:break-all;background:#fff;padding:4px 6px;border-radius:6px}
+#gate input[type=file]{margin:10px 0;max-width:100%}.gfoot{margin-top:8px;font-size:.85rem}
+</style>
+</head>
+<body class="locked">
+<div id="gate"></div>
+<div id="app">
+  <header class="topbar">
+    <div class="brand"><span class="brand-main">OPERATION SONGBIRD</span><span class="brand-sub">DM Tool</span></div>
+    <nav id="tabs" aria-label="Main">
+      <button data-tab="play">Play</button>
+      <button data-tab="table">Table</button>
+      <button data-tab="country">Country</button>
+      <button data-tab="combat">Combat</button>
+      <button data-tab="players">Players</button>
+      <button data-tab="monsters">Monsters</button>
+      <button data-tab="dice">Roll History</button>
+      <button data-tab="notes">Notes</button>
+      <button data-tab="print">Print</button>
+    </nav>
+    <div class="hdice" role="group" aria-label="Dice roller">
+      <select id="hdCount" aria-label="How many dice" title="How many dice"><option value="1">1&times;</option><option value="2">2&times;</option><option value="3">3&times;</option><option value="4">4&times;</option><option value="5">5&times;</option><option value="6">6&times;</option><option value="7">7&times;</option><option value="8">8&times;</option><option value="9">9&times;</option><option value="10">10&times;</option></select>
+      <select id="hdDie" aria-label="Which die" title="Which die"><option value="4">d4</option><option value="6">d6</option><option value="8">d8</option><option value="10">d10</option><option value="12">d12</option><option value="20" selected>d20</option><option value="100">d100</option></select>
+      <label class="hdmod" title="Modifier: add or subtract (e.g. 3 or -1)"><span>+</span><input id="hdMod" type="number" value="0" min="-99" max="99" aria-label="Modifier"></label>
+      <div class="hdmode" role="group" aria-label="Advantage or disadvantage (d20 rolls)">
+        <button type="button" data-act="hdmode" data-m="" class="on" aria-pressed="true" title="Normal roll">Normal</button><button type="button" data-act="hdmode" data-m="adv" aria-pressed="false" title="Advantage: roll two d20s, keep the higher">Adv</button><button type="button" data-act="hdmode" data-m="dis" aria-pressed="false" title="Disadvantage: roll two d20s, keep the lower">Dis</button>
+      </div>
+      <button type="button" class="hdroll" data-act="hdroll">Roll</button>
+      <button type="button" id="hdOut" data-act="hdlast" title="Show the last roll" aria-live="polite">&ndash;</button>
+    </div>
+    <div id="hdPop" class="hdpop" role="status" hidden></div>
+  </header>
+  <div id="storageWarn" class="warnbar" hidden>This browser is blocking saved data (private window?). Everything works, but use the Export buttons to keep the country and your notes.</div>
+  <main id="view"></main>
+  <footer class="foot">Rules content from the System Reference Document 5.1 by Wizards of the Coast LLC (dnd.wizards.com/resources/systems-reference-document), licensed under CC-BY-4.0 (creativecommons.org/licenses/by/4.0/legalcode). Story, characters, and handouts are original. Fonts: SIL Open Font License / Apache 2.0.</footer>
+</div>
+<div id="modal" hidden></div>
+<div id="printRoot" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="data/country.js"></script>
+<script src="data/characters.js"></script>
+<script src="js/core.js"></script>
+<script src="js/vendor/firebase-app-compat.js"></script>
+<script src="js/vendor/firebase-auth-compat.js"></script>
+<script src="js/vendor/firebase-database-compat.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/sync.js"></script>
+<script>window.SONGBIRD_DM = true;</script>
+<script src="js/firebase.js"></script>
+<script src="js/sheet.js"></script>
+<script src="js/dmgate.js"></script>
+</body>
+</html>
