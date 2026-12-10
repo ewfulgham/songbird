@@ -37,7 +37,12 @@
 
   function show(html) { app.innerHTML = html; }
   function sheet() { var p = D.meta && D.meta.party && D.meta.party[me.slot]; return p ? OP.Sheet.build(p.ch, D.meta.level || 1) : null; }
-  function heroName(i) { var p = D.meta && D.meta.party[i]; if (!p) return "?"; var u = Object.keys(D.players).filter(function (k) { return D.players[k] && D.players[k].slot === i; })[0]; return (u && D.players[u].hero) || p.name || CHARACTERS[p.ch].nick; }
+  // Heroes go by their hero names (from the DM's party). The name a player types when
+  // picking is their own first name: the DM sees it in the Players tab, and the room
+  // (with it) is deleted when the DM closes the game.
+  function heroName(i) { var p = D.meta && D.meta.party[i]; if (!p) return "?"; return p.name || CHARACTERS[p.ch].nick; }
+  function myHero() { return typeof me.slot === "number" && D.meta && D.meta.party[me.slot] ? heroName(me.slot) : (me.hero || ""); }
+  function myTag() { return me.player || myHero(); }
 
   /* ================= JOIN ================= */
   function joinScreen() {
@@ -60,7 +65,7 @@
         if (room && room !== r) leave(true);
         room = r; me.code = code; saveMe(); listen();
         return r.once("players/" + r.uid).then(function (p) {
-          if (p && typeof p.slot === "number") { me.slot = p.slot; me.hero = p.hero; screen = "main"; heartbeat(); render(); }
+          if (p && typeof p.slot === "number") { me.slot = p.slot; screen = "main"; heartbeat(); render(); }
           else { screen = "pick"; render(); }
         });
       });
@@ -81,20 +86,20 @@
       var C = CHARACTERS[p.ch], taken = Object.keys(D.players).some(function (u) { var q = D.players[u]; return u !== room.uid && q && q.slot === i && q.seen && room.now() - q.seen < OP.Sync.ONLINE_MS; });
       return '<button class="pcard' + (taken ? " taken" : "") + (me.slot === i ? " on" : "") + '" data-a="pick" data-i="' + i + '"><span class="pc-l">' + E(p.label) + "</span><b>" + E(C.nick) + "</b><span>" + E(C.race + " " + C.cls) + "</span>" + (taken ? '<span class="pc-t">already playing</span>' : "") + "</button>";
     }).join("") + "</div>" +
-      (typeof me.pickI === "number" ? '<div class="pname"><label for="heroIn">Your hero\'s name</label><input id="heroIn" maxlength="30" value="' + E(me.hero || party[me.pickI].name || "") + '" placeholder="' + E(CHARACTERS[party[me.pickI].ch].names[0]) + '">' +
-        '<p class="pnote">Just your hero name, please (no real last names).</p><button class="btn primary big" data-a="iam">That\'s me!</button></div>' : "") +
+      (typeof me.pickI === "number" ? '<div class="pname"><label for="heroIn">Who\'s playing ' + E(heroName(me.pickI)) + '?</label><input id="heroIn" maxlength="30" autocomplete="off" value="' + E(me.player || "") + '" placeholder="Your real name">' +
+        '<p class="pnote">First name only, please. Only the DM sees it.</p><button class="btn primary big" data-a="iam">That\'s me!</button></div>' : "") +
       '<button class="btn small plink" data-a="away">Use a different code</button></div>');
     var hi = $("#heroIn"); if (hi) { hi.focus(); hi.addEventListener("keydown", function (e) { if (e.key === "Enter") iam(); }); }
   }
   function iam() {
-    var i = me.pickI, p = D.meta.party[i], nm = ($("#heroIn").value || "").trim().slice(0, 30) || p.name || CHARACTERS[p.ch].nick;
-    me.slot = i; me.hero = nm; delete me.pickI; saveMe();
-    room.set("players/" + room.uid, { slot: i, hero: nm, seen: room.now() });
+    var i = me.pickI, nm = ($("#heroIn").value || "").trim().slice(0, 30);
+    me.slot = i; me.player = nm; me.hero = heroName(i); delete me.pickI; saveMe();
+    room.set("players/" + room.uid, { slot: i, hero: myTag(), seen: room.now() });
     screen = "main"; heartbeat(); render();
   }
   function heartbeat() {
     clearInterval(beat);
-    var ping = function () { if (room && screen === "main") room.update("players/" + room.uid, { slot: me.slot, hero: me.hero, seen: room.now() }); };
+    var ping = function () { if (room && screen === "main") room.update("players/" + room.uid, { slot: me.slot, hero: myTag(), seen: room.now() }); };
     ping(); beat = setInterval(ping, OP.Sync.HEARTBEAT_MS);
   }
   document.addEventListener("visibilitychange", function () { if (!document.hidden && room && screen === "main") heartbeat(); });
@@ -151,7 +156,7 @@
     return out;
   }
   function headHTML() {
-    return '<header class="phead"><div class="ph-top"><div><div class="ph-hero">' + E(me.hero || "") + '</div><div class="ph-sub">Room ' + E(room ? room.code : (me.code || "")) + " · level " + ((D.meta && D.meta.level) || 1) + (!room || (room.online && !room.online()) ? ' <span class="poff">reconnecting...</span>' : "") + '</div></div><button class="btn small" data-a="menu" aria-label="Menu">☰</button></div>' +
+    return '<header class="phead"><div class="ph-top"><div><div class="ph-hero">' + E(myHero()) + '</div><div class="ph-sub">' + (me.player && me.player !== myHero() ? "Played by " + E(me.player) + " · " : "") + 'Room ' + E(room ? room.code : (me.code || "")) + " · level " + ((D.meta && D.meta.level) || 1) + (!room || (room.online && !room.online()) ? ' <span class="poff">reconnecting...</span>' : "") + '</div></div><button class="btn small" data-a="menu" aria-label="Menu">☰</button></div>' +
       partyStrip() + metersHTML() + "</header>";
   }
   function headerOnly() { var h = $(".phead"); if (h) h.outerHTML = headHTML(); else render(); }
@@ -190,7 +195,7 @@
   function sheetHTML() {
     var s = sheet(); if (!s) return "<p>Pick a hero first.</p>";
     var h = D.hp[me.slot] || { hp: s.hp, max: s.hp }, used = D.sheet || {}, us = used.slots || {}, uu = used.uses || {};
-    var out = '<section class="pcard2 phero"><div class="pc-name">' + E(me.hero) + '</div><div class="pc-cls">' + E(s.nick) + " · " + E(s.race + " " + s.cls) + " · Level " + s.level + "</div>" +
+    var out = '<section class="pcard2 phero"><div class="pc-name">' + E(myHero()) + '</div><div class="pc-cls">' + E(s.nick) + " · " + E(s.race + " " + s.cls) + " · Level " + s.level + "</div>" +
       '<div class="pstats"><div class="pstat hp"><span>HP</span><b>' + h.hp + "</b><small>of " + h.max + '</small></div><div class="pstat"><span>AC</span><b>' + s.ac + "</b><small>" + E(s.acNote || "") + '</small></div>' +
       '<div class="pstat"><span>SPEED</span><b>' + s.speed + '</b><small>feet</small></div><button class="pstat tap" data-a="roll" data-l="Initiative" data-m="' + s.init + '"><span>INITIATIVE</span><b>' + OP.sgn(s.init) + "</b><small>tap to roll</small></button></div>" +
       '<p class="pnote">Only the DM changes HP. Tell the DM when you get hurt or healed.</p></section>';
@@ -257,7 +262,7 @@
   }
   function sendRoll(label, total, detail) {
     me.rolls.unshift({ label: label, total: total, detail: detail, at: Date.now() }); me.rolls = me.rolls.slice(0, 12); saveMe();
-    if (room) room.push("rolls", { uid: room.uid, hero: me.hero, label: label, detail: detail, total: total, at: Date.now() });
+    if (room) room.push("rolls", { uid: room.uid, hero: myHero(), label: label, detail: detail, total: total, at: Date.now() });
   }
   function rollD20(label, mod) {
     var r = OP.rollDice(1, 20, mod, me.mode), lab = label + (r.mode ? (r.mode === "adv" ? " (advantage)" : " (disadvantage)") : "");
@@ -362,7 +367,7 @@
       case "note": sendNote(); break;
       case "lore": var lb = $("#loreIn"); if (!lb || !lb.value.trim() || !room) break;
         var lt = lb.value.trim().slice(0, 4000); lb.value = ""; me.loreDraft = "";
-        room.push("lore", { uid: room.uid, hero: me.hero, text: lt, at: Date.now() });
+        room.push("lore", { uid: room.uid, hero: myHero(), text: lt, at: Date.now() });
         me.sent.unshift({ text: lt, at: Date.now() }); me.sent = me.sent.slice(0, 20); me.loreDraft = ""; saveMe();
         render(); popup("Sent to the DM!", "✓", "Thanks for the idea, agent."); break;
       case "ho": openHandout(t.getAttribute("data-id")); break;

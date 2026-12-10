@@ -2,7 +2,7 @@
    fast and still loads with a weak signal. It always tries the network
    first (so updates arrive), and falls back to the saved copy. Game data
    itself is not cached here; it comes live from the room. */
-var CACHE = "songbird-player-v6";
+var CACHE = "songbird-player-v7";
 var SHELL = [
   "player.html", "manifest.webmanifest",
   "css/fonts.css", "css/app.css", "css/sheets.css", "css/player.css",
