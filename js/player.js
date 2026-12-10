@@ -167,7 +167,7 @@
     var y = window.scrollY, body = { sheet: sheetHTML, clues: cluesHTML, dice: diceHTML, notes: notesHTML, lore: loreHTML }[me.tab]();
     var n = unreadDm();
     show(headHTML() + '<main class="pmain">' + body + "</main>" +
-      '<nav class="ptabs">' + TABS.map(function (t) { return '<button class="' + (me.tab === t[0] ? "on" : "") + '" data-a="tab" data-t="' + t[0] + '"><span class="ti">' + t[2] + "</span>" + t[1] + (t[0] === "notes" && n ? '<i class="pbadge">' + n + "</i>" : "") + "</button>"; }).join("") + "</nav>" +
+      '<nav class="ptabs">' + TABS.map(function (t) { return '<button class="' + (me.tab === t[0] ? "on" : "") + '" data-a="tab" data-t="' + t[0] + '">' + t[1] + (t[0] === "notes" && n ? '<i class="pbadge">' + n + "</i>" : "") + "</button>"; }).join("") + "</nav>" +
       (popHTML ? popHTML : ""));
     Object.keys(keep).forEach(function (id) { var el = document.getElementById(id); if (el) el.value = keep[id]; });
     Array.prototype.forEach.call(document.querySelectorAll(".pmain details"), function (d, i) { if (opened[i]) d.open = true; });
@@ -286,7 +286,10 @@
   }
   function sendNote() {
     var el = $("#noteIn"); if (!el || !el.value.trim() || !room) return;
-    room.push("notes/" + room.uid, { from: "p", text: el.value.trim().slice(0, 500), at: Date.now() }); el.value = "";
+    // Empty the box BEFORE sending: Firebase redraws the screen during push(), and the
+    // redraw keeps whatever is still in the box.
+    var text = el.value.trim().slice(0, 500); el.value = "";
+    room.push("notes/" + room.uid, { from: "p", text: text, at: Date.now() });
   }
 
   /* ---------- Lore ---------- */
@@ -323,7 +326,7 @@
 
   /* ---------- menu ---------- */
   function menu() {
-    popHTML = '<div class="pmenu-bg" data-a="closepop"><div class="pmenu" onclick="event.stopPropagation()"><h2>Menu</h2>' +
+    popHTML = '<div class="pmenu-bg" data-a="closepop"><div class="pmenu" data-a="stay"><h2>Menu</h2>' +
       '<button class="btn big" data-a="switch">Play a different hero</button><button class="btn big" data-a="away">Leave this game</button><button class="btn big" data-a="closepop">Back</button></div></div>';
     render();
   }
@@ -358,8 +361,9 @@
         sendRoll(r.label, r.total, diceText(r)); popup(r.label, r.total, diceText(r), r.nat20 ? "nat20" : r.nat1 ? "nat1" : ""); break;
       case "note": sendNote(); break;
       case "lore": var lb = $("#loreIn"); if (!lb || !lb.value.trim() || !room) break;
-        room.push("lore", { uid: room.uid, hero: me.hero, text: lb.value.trim().slice(0, 4000), at: Date.now() });
-        me.sent.unshift({ text: lb.value.trim().slice(0, 4000), at: Date.now() }); me.sent = me.sent.slice(0, 20); me.loreDraft = ""; saveMe();
+        var lt = lb.value.trim().slice(0, 4000); lb.value = ""; me.loreDraft = "";
+        room.push("lore", { uid: room.uid, hero: me.hero, text: lt, at: Date.now() });
+        me.sent.unshift({ text: lt, at: Date.now() }); me.sent = me.sent.slice(0, 20); me.loreDraft = ""; saveMe();
         render(); popup("Sent to the DM!", "✓", "Thanks for the idea, agent."); break;
       case "ho": openHandout(t.getAttribute("data-id")); break;
       case "hoclose": closeHandout(); break;
